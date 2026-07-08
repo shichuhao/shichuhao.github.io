@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="zh-CN" id="html-root">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title id="page-title">知识技能星图 · 车辆工程 × TU Berlin</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="../edit-mode.js"></script>
+<style>
+  :root{
+    --bg: #0a0a0d;
+    --header-fade: rgba(6,6,9,0.85);
+    --panel-bg: rgba(18,18,24,0.92);
+    --border: rgba(255,255,255,0.08);
+    --text: #e8e8ec;
+    --text-dim: #8a8a96;
+    --overlay: rgba(255,255,255,0.06);
+    --overlay-strong: rgba(255,255,255,0.12);
+    --overlay-active: rgba(255,255,255,0.16);
+    --focus-border: rgba(255,255,255,0.3);
+    --vignette-color: rgba(0,0,0,0.55);
+    --link-color: #9aa5b5;
+    --link-cross-color: #8d99ab;
+    --future-accent: #bfe9f2;
+    --ongoing-color: #ffe08a;
+    --project-accent: rgba(255,255,255,0.75);
+    --future-fill: rgba(12,14,18,0.4);
+    --master-accent: #d0143c;
+    --master-tag-color: #ff9aae;
+    --desc-color: #cfcfd6;
+  }
+  html[data-theme="light"] {
+    --bg: #f4f5f7;
+    --header-fade: rgba(244,245,247,0.88);
+    --panel-bg: rgba(255,255,255,0.94);
+    --border: rgba(20,20,30,0.12);
+    --text: #1c1d22;
+    --text-dim: #6b6f7a;
+    --overlay: rgba(20,20,30,0.045);
+    --overlay-strong: rgba(20,20,30,0.09);
+    --overlay-active: rgba(20,20,30,0.12);
+    --focus-border: rgba(20,20,30,0.28);
+    --vignette-color: rgba(0,0,0,0.10);
+    --link-color: #5c6470;
+    --link-cross-color: #7a8494;
+    --future-accent: #0f7f92;
+    --ongoing-color: #9a6b00;
+    --project-accent: rgba(20,20,30,0.65);
+    --future-fill: rgba(255,255,255,0.55);
+    --master-accent: #c8102e;
+    --master-tag-color: #b0123a;
+    --desc-color: #3c3d44;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    overflow: hidden;
+    transition: background .25s ease, color .25s ease;
+  }
+  #app { position: relative; width: 100vw; height: 100vh; }
+
+  svg { width: 100%; height: 100%; display: block; cursor: grab; }
+  svg:active { cursor: grabbing; }
+
+  #vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, var(--vignette-color) 100%);
+  }
+
+  /* ---------- Header ---------- */
+  #header {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 20px;
+    background: linear-gradient(to bottom, var(--header-fade), rgba(0,0,0,0));
+    pointer-events: none;
+    z-index: 10;
+  }
+  #header * { pointer-events: auto; }
+  #title-block { display:flex; flex-direction:column; gap: 2px; margin-right: 12px; }
+  #title-block h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: 0.5px; }
+  #title-block p { font-size: 11.5px; margin: 0; color: var(--text-dim); }
+
+  #search-box {
+    background: var(--overlay);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    color: var(--text);
+    font-size: 13px;
+    width: 220px;
+    outline: none;
+    transition: border-color .15s, width .2s;
+  }
+  #search-box:focus { border-color: var(--focus-border); width: 260px; }
+  #search-box::placeholder { color: var(--text-dim); }
+
+  .hbtn {
+    background: var(--overlay);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .hbtn:hover { background: var(--overlay-strong); }
+
+  #lang-switch {
+    display: flex; gap: 3px;
+    background: var(--overlay);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+  }
+  .lang-btn {
+    background: none; border: none; color: var(--text-dim);
+    font-size: 12px; padding: 5px 10px; border-radius: 6px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .lang-btn:hover { color: var(--text); }
+  .lang-btn.active { background: var(--overlay-active); color: var(--text); font-weight: 600; }
+
+  #stats { font-size: 11.5px; color: var(--text-dim); margin-left: auto; text-align:right; }
+
+  /* ---------- Legend ---------- */
+  #legend {
+    position: absolute; left: 16px; bottom: 16px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    max-width: 230px;
+    backdrop-filter: blur(6px);
+    z-index: 10;
+  }
+  #legend h3 { margin: 0 0 6px 2px; font-size: 11px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+  .legend-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 4px; border-radius: 6px; cursor: pointer;
+    user-select: none;
+  }
+  .legend-item:hover { background: var(--overlay); }
+  .legend-item.off { opacity: 0.35; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-label { flex: 1; }
+  .legend-count { color: var(--text-dim); font-size: 11px; }
+
+  #style-legend { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+  .style-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-dim); }
+  .style-row.filterable { cursor: pointer; padding: 3px 4px; margin: -3px -4px; border-radius: 6px; user-select: none; }
+  .style-row.filterable:hover { background: var(--overlay); }
+  .style-row.filterable.active { background: var(--overlay-active); color: var(--text); }
+  .style-swatch { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .style-swatch.solid { background: #9aa0ac; }
+  .style-swatch.ongoing { background: #9aa0ac; box-shadow: 0 0 0 1.6px var(--ongoing-color) inset; }
+  .style-swatch.future { background: transparent; border: 1.6px dashed var(--future-accent); }
+  .style-swatch.project {
+    border-radius: 0; background: #9aa0ac; box-shadow: 0 0 0 1.6px var(--project-accent) inset;
+    transform: rotate(45deg); width: 10px; height: 10px;
+  }
+  .style-swatch.bachelor { background: #9aa0ac; }
+  .style-swatch.master { background: #9aa0ac; box-shadow: 0 0 0 2px var(--master-accent) inset; }
+
+  /* ---------- Hint ---------- */
+  #hint {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    font-size: 11.5px; color: var(--text-dim);
+    background: var(--overlay);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 16px;
+    z-index: 10;
+    white-space: nowrap;
+  }
+
+  /* ---------- Detail panel ---------- */
+  #detail {
+    position: absolute; top: 0; right: 0; bottom: 0;
+    width: 340px; max-width: 86vw;
+    background: var(--panel-bg);
+    border-left: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    transform: translateX(100%);
+    transition: transform .28s ease;
+    z-index: 20;
+    padding: 22px 22px 22px 22px;
+    overflow-y: auto;
+  }
+  #detail.open { transform: translateX(0); }
+  #detail-close {
+    position: absolute; top: 14px; right: 16px;
+    background: none; border: none; color: var(--text-dim);
+    font-size: 20px; cursor: pointer; line-height: 1;
+  }
+  #detail-close:hover { color: var(--text); }
+  #detail-cluster { display:flex; align-items:center; gap:8px; font-size: 12px; color: var(--text-dim); margin-bottom: 10px; }
+  #detail-cluster .dot { width: 9px; height: 9px; border-radius: 50%; }
+  #detail-title { font-size: 20px; font-weight: 600; margin: 0 0 6px 0; line-height:1.35; }
+  #detail-period {
+    display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 20px;
+    margin-bottom: 14px; border: 1px solid var(--border); color: var(--text-dim);
+  }
+  #detail-period.ongoing { color: var(--ongoing-color); border-color: rgba(255,224,138,0.4); background: rgba(255,224,138,0.08); }
+  #detail-period.future { color: var(--future-accent); border-color: rgba(127,216,232,0.4); background: rgba(127,216,232,0.08); }
+  #detail-project-badge {
+    display: none; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600;
+    color: var(--text); margin: -8px 0 14px 0; letter-spacing: 0.3px;
+  }
+  #detail-project-badge.show { display: flex; }
+  #detail-desc { font-size: 13.5px; line-height: 1.7; color: var(--desc-color); margin-bottom: 16px; }
+  #detail-tags { display:flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+  .tag { font-size: 11.5px; padding: 4px 10px; border-radius: 20px; background: var(--overlay); color: var(--text); }
+  .tag.degree-master { border: 1px solid rgba(208,20,60,0.55); color: var(--master-tag-color); background: rgba(208,20,60,0.1); }
+  .tag.degree-bachelor { border: 1px solid var(--border); color: var(--text-dim); }
+  #detail h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); margin: 18px 0 8px 0; }
+  #detail-related { display: flex; flex-direction: column; gap: 6px; }
+  .related-btn {
+    text-align: left; background: var(--overlay); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 12.5px; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .related-btn:hover { background: var(--overlay-strong); }
+  .related-btn .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink:0; }
+
+  /* nodes / links */
+  .link { stroke: var(--link-color); stroke-opacity: 0.55; stroke-width: 1.3px; }
+  .link.cross { stroke: var(--link-cross-color); stroke-opacity: 0.34; stroke-width: 1.1px; stroke-dasharray: 5 4; }
+  .link.future { stroke: var(--future-accent); stroke-opacity: 0.6; stroke-width: 1.3px; stroke-dasharray: 2 4; stroke-linecap: round; }
+  .node .degree-halo { fill: none; stroke: var(--master-accent); stroke-width: 1.4px; stroke-dasharray: 2.5 3; opacity: 0.65; pointer-events: none; }
+  .node .shape { stroke: rgba(0,0,0,0.55); stroke-width: 1px; cursor: pointer; }
+  .node .shape.ongoing { stroke: var(--ongoing-color); stroke-width: 1.6px; }
+  .node .shape.future { stroke-dasharray: 3 2.5; stroke-width: 1.8px; }
+  .node .shape.project { stroke: var(--project-accent); }
+  .node text { fill: var(--text); font-size: 10.5px; pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+  .node text.future-text { fill: var(--future-accent); font-style: italic; }
+  .node text.project-text { font-weight: 600; }
+  .node.dim { opacity: 0.1; }
+  .link.dim { opacity: 0.035; }
+  .cluster-label { font-weight: 700; pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+  .cluster-label.dim { opacity: 0.15; }
+
+  /* ---------- edit mode additions ---------- */
+  .node.link-pending .shape { stroke: #ffe08a !important; stroke-width: 3px !important; }
+  .link.selected-link { stroke: #ff6b6b !important; stroke-width: 2.4px !important; stroke-dasharray: none !important; }
+  #edit-toolbar-slot button.active { background: rgba(120,170,255,0.35); border-color: rgba(140,180,255,0.6); }
+
+  .edit-input {
+    width: 100%; box-sizing: border-box; background: var(--overlay); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px; color: var(--text); font-size: 13px; font-family: inherit;
+    margin-bottom: 2px;
+  }
+  .edit-input:focus { border-color: var(--focus-border); outline: none; }
+  .edit-input-title { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .edit-textarea { resize: vertical; line-height: 1.5; }
+  .edit-input-narrow { width: 80px; }
+  .edit-tag { display: inline-flex; align-items: center; gap: 4px; }
+  .tag-remove { cursor: pointer; opacity: 0.6; }
+  .tag-remove:hover { opacity: 1; }
+  .edit-tag-input { width: 140px; display: inline-block; margin-top: 4px; }
+  .edit-field-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; font-size: 12.5px; }
+  .edit-field-row label { color: var(--text-dim); flex-shrink: 0; }
+  .edit-field-row .edit-input, .edit-field-row select { width: auto; flex: 1; }
+  .edit-color-wrap { display: flex; align-items: center; gap: 8px; }
+  .edit-color-reset { font-size: 11px; color: var(--text-dim); cursor: pointer; text-decoration: underline; }
+  .edit-color-reset.hidden { display: none; }
+  .edit-danger-btn {
+    width: 100%; margin-top: 12px; background: rgba(220,50,50,0.15); border: 1px solid rgba(220,50,50,0.4);
+    color: #ff8a8a; border-radius: 8px; padding: 8px; font-size: 12.5px; cursor: pointer;
+  }
+  .edit-danger-btn:hover { background: rgba(220,50,50,0.28); }
+  .related-row { display: flex; align-items: center; gap: 6px; }
+  .related-row .related-btn { flex: 1; }
+  .related-remove { cursor: pointer; opacity: 0.5; padding: 0 4px; }
+  .related-remove:hover { opacity: 1; color: #ff8a8a; }
+
+  #cluster-manager {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 360px; max-width: 90vw; max-height: 74vh; overflow-y: auto;
+    background: var(--panel-bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; z-index: 60; display: none; backdrop-filter: blur(8px);
+  }
+  #cluster-manager.open { display: block; }
+  #cluster-manager h3 { margin: 0 0 14px 0; font-size: 15px; }
+  #cluster-manager-close { position: absolute; top: 12px; right: 14px; background: none; border: none; color: var(--text-dim); font-size: 18px; cursor: pointer; }
+  .cluster-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .cluster-row input[type="text"] { flex: 1; background: var(--overlay); border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px; color: var(--text); font-size: 12.5px; }
+  .cluster-row input[type="color"] { width: 26px; height: 26px; border: none; background: none; padding: 0; cursor: pointer; }
+  .cluster-count { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+  .cluster-row button { background: var(--overlay); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; }
+  .cluster-row button:hover { background: var(--overlay-strong); }
+  #cluster-add { display: flex; gap: 8px; margin-top: 14px; }
+  #cluster-add input { flex: 1; background: var(--overlay); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; color: var(--text); font-size: 12.5px; }
+  #cluster-add button { background: var(--overlay); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  #cluster-add button:hover { background: var(--overlay-strong); }
+</style>
+</head>
+<body>
+<div id="app">
+  <svg id="canvas"></svg>
+  <div id="vignette"></div>
+
+  <div id="header">
+    <div id="title-block">
+      <h1 id="ui-title"></h1>
+      <p id="ui-subtitle"></p>
+    </div>
+    <input id="search-box" type="text" />
+    <button class="hbtn" id="reset-btn"></button>
+    <button class="hbtn" id="theme-toggle-btn"></button>
+    <div id="lang-switch">
+      <button class="lang-btn" data-lang="zh">中文</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+      <button class="lang-btn" data-lang="de">DE</button>
+    </div>
+    <div id="stats"></div>
+  </div>
+
+  <div id="legend">
+    <h3 id="ui-legend-title"></h3>
+    <div id="legend-list"></div>
+    <div id="style-legend">
+      <div class="style-row filterable" data-filter="completed"><span class="style-swatch solid"></span><span id="ui-style-solid"></span></div>
+      <div class="style-row filterable" data-filter="project"><span class="style-swatch project"></span><span id="ui-style-project"></span></div>
+      <div class="style-row filterable" data-filter="ongoing"><span class="style-swatch ongoing"></span><span id="ui-style-ongoing"></span></div>
+      <div class="style-row filterable" data-filter="future"><span class="style-swatch future"></span><span id="ui-style-future"></span></div>
+    </div>
+    <div id="degree-legend" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+      <div class="style-row filterable" data-filter="bachelor"><span class="style-swatch bachelor"></span><span id="ui-style-bachelor"></span></div>
+      <div class="style-row filterable" data-filter="master"><span class="style-swatch master"></span><span id="ui-style-master"></span></div>
+    </div>
+  </div>
+
+  <div id="hint"></div>
+
+  <div id="detail">
+    <button id="detail-close">✕</button>
+    <div id="detail-cluster"><span class="dot"></span><span id="detail-cluster-name"></span></div>
+    <h2 id="detail-title"></h2>
+    <div id="detail-period"></div>
+    <div id="detail-project-badge"></div>
+    <div id="detail-desc"></div>
+    <div id="detail-tags"></div>
+    <div id="detail-edit-extra"></div>
+    <h4 id="ui-related-header"></h4>
+    <div id="detail-related"></div>
+  </div>
+
+  <div id="cluster-manager">
+    <button id="cluster-manager-close">✕</button>
+    <h3>管理领域</h3>
+    <div id="cluster-list"></div>
+    <div id="cluster-add">
+      <input id="cluster-add-name" type="text" placeholder="新领域名称" />
+      <button id="cluster-add-btn">+ 添加领域</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+  // ---- i18n ----
+  const I18N = {
+    zh: {
+      pageTitle: '知识技能星图 · 车辆工程 × TU Berlin',
+      title: '知识技能星图',
+      subtitle: '车辆工程本科已毕业 · 柏林工业大学研究生在读 · 25/26 冬季学期 · 拖动 / 缩放 / 点击探索',
+      searchPlaceholder: '搜索技能、课程或关键词…',
+      resetBtn: '重置视图',
+      themeToLight: '切换至浅色',
+      themeToDark: '切换至深色',
+      legendTitle: '知识领域',
+      styleSolid: '已掌握（圆形 = 书本 / 课程学习）',
+      styleProject: '动手实践项目（菱形，白边）',
+      styleOngoing: '在读中 (TUB 25/26)',
+      styleFuture: '潜在方向（虚线空心）',
+      styleBachelor: '本科阶段（无红色光环）',
+      styleMaster: '研究生阶段 · TU Berlin（红色虚线光环）',
+      hint: '拖动节点重新排布 · 滚轮缩放 · 点击查看详情 · 双击释放固定',
+      relatedHeader: '关联节点',
+      noRelated: '暂无关联节点',
+      projectBadge: '◆ 动手实践项目 · 有实际产出',
+      projectSuffix: '（动手实践项目）',
+      futureSuffix: '（潜在方向）',
+      tagDegreeBachelor: '本科阶段',
+      tagDegreeMaster: '研究生 · TU Berlin',
+      stats: (n, l, c) => `${n} 个技能节点 · ${l} 条关联 · ${c} 大领域`,
+    },
+    en: {
+      pageTitle: 'Knowledge & Skills Constellation · Automotive Eng. × TU Berlin',
+      title: 'Knowledge & Skills Constellation',
+      subtitle: 'B.Eng. Automotive Engineering (completed) · TU Berlin M.Sc. ongoing · Winter 25/26 · Drag / Zoom / Click to explore',
+      searchPlaceholder: 'Search skills, courses, keywords…',
+      resetBtn: 'Reset View',
+      themeToLight: 'Switch to Light',
+      themeToDark: 'Switch to Dark',
+      legendTitle: 'Knowledge Domains',
+      styleSolid: 'Mastered (circle = coursework / book study)',
+      styleProject: 'Hands-on project (diamond, white edge)',
+      styleOngoing: 'Ongoing (TU Berlin 25/26)',
+      styleFuture: 'Potential direction (dashed, hollow)',
+      styleBachelor: 'Bachelor stage (no red ring)',
+      styleMaster: "Master's stage · TU Berlin (dashed red ring)",
+      hint: 'Drag nodes to rearrange · Scroll to zoom · Click for details · Double-click to release pin',
+      relatedHeader: 'Related Nodes',
+      noRelated: 'No related nodes',
+      projectBadge: '◆ Hands-on project · Real deliverable',
+      projectSuffix: ' (hands-on project)',
+      futureSuffix: ' (potential direction)',
+      tagDegreeBachelor: 'Bachelor stage',
+      tagDegreeMaster: "Master's · TU Berlin",
+      stats: (n, l, c) => `${n} skill nodes · ${l} connections · ${c} domains`,
+    },
+    de: {
+      pageTitle: 'Wissens- & Fähigkeiten-Sternenkarte · Fahrzeugtechnik × TU Berlin',
+      title: 'Wissens- & Fähigkeiten-Sternenkarte',
+      subtitle: 'B.Eng. Fahrzeugtechnik (abgeschlossen) · TU Berlin M.Sc. laufend · WS 25/26 · Ziehen / Zoomen / Klicken zum Erkunden',
+      searchPlaceholder: 'Fähigkeiten, Kurse oder Stichwörter suchen…',
+      resetBtn: 'Ansicht zurücksetzen',
+      themeToLight: 'Zu Hell wechseln',
+      themeToDark: 'Zu Dunkel wechseln',
+      legendTitle: 'Wissensbereiche',
+      styleSolid: 'Beherrscht (Kreis = Kurs-/Buchlernen)',
+      styleProject: 'Praxisprojekt (Raute, weißer Rand)',
+      styleOngoing: 'Laufend (TU Berlin 25/26)',
+      styleFuture: 'Potenzielle Richtung (gestrichelt, hohl)',
+      styleBachelor: 'Bachelor-Phase (kein roter Ring)',
+      styleMaster: 'Master-Phase · TU Berlin (gestrichelter roter Ring)',
+      hint: 'Knoten ziehen zum Neuanordnen · Scrollen zum Zoomen · Klicken für Details · Doppelklick zum Lösen',
+      relatedHeader: 'Verknüpfte Knoten',
+      noRelated: 'Keine verknüpften Knoten',
+      projectBadge: '◆ Praxisprojekt · Reales Ergebnis',
+      projectSuffix: ' (Praxisprojekt)',
+      futureSuffix: ' (potenzielle Richtung)',
+      tagDegreeBachelor: 'Bachelor-Phase',
+      tagDegreeMaster: 'Master · TU Berlin',
+      stats: (n, l, c) => `${n} Fähigkeitsknoten · ${l} Verbindungen · ${c} Bereiche`,
+    },
+  };
+
+  let currentLang = 'zh';
+  function t(field) { return field ? (field[currentLang] || field.zh || '') : ''; }
+  function ui(key) { return I18N[currentLang][key]; }
+
+  let currentTheme = localStorage.getItem('graphTheme') === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+
+  const clusterByKey = new Map(CLUSTERS.map(c => [c.key, c]));
+  const clusterOrder = CLUSTERS.map(c => c.key);
+  const nodeById = new Map(NODES.map(n => [n.id, n]));
+
+  // shallow-copy links with resolved endpoints (d3 will mutate source/target into node refs)
+  // once edit mode makes its first mutation, `links` is the sole source of truth —
+  // the original `LINKS` global from data.js must never be read again.
+  const links = LINKS.map(l => ({ source: l.source, target: l.target }));
+
+  let width = window.innerWidth, height = window.innerHeight;
+
+  const svg = d3.select('#canvas');
+  const root = svg.append('g').attr('class', 'root');
+  const linkLayer = root.append('g').attr('class', 'links');
+  const clusterLabelLayer = root.append('g').attr('class', 'cluster-labels');
+  const nodeLayer = root.append('g').attr('class', 'nodes');
+
+  // ---- cluster anchor positions (ring layout) ----
+  const layoutRadius = () => Math.min(width, height) * 0.34;
+  function clusterCenter(key) {
+    const idx = clusterOrder.indexOf(key);
+    const angle = (idx / clusterOrder.length) * 2 * Math.PI - Math.PI / 2;
+    const r = layoutRadius();
+    return { x: width / 2 + r * Math.cos(angle), y: height / 2 + r * Math.sin(angle) };
+  }
+
+  // initial jittered positions near cluster center
+  NODES.forEach(n => {
+    const c = clusterCenter(n.cluster);
+    n.x = c.x + (Math.random() - 0.5) * 80;
+    n.y = c.y + (Math.random() - 0.5) * 80;
+  });
+
+  function endpoints(l) {
+    const s = typeof l.source === 'object' ? l.source : nodeById.get(l.source);
+    const t = typeof l.target === 'object' ? l.target : nodeById.get(l.target);
+    return [s, t];
+  }
+  function isCross(l) {
+    const [s, t] = endpoints(l);
+    return s && t && s.cluster !== t.cluster;
+  }
+  function isFutureLink(l) {
+    const [s, t] = endpoints(l);
+    return s && t && (s.status === 'future' || t.status === 'future');
+  }
+
+  const simulation = d3.forceSimulation(NODES)
+    .force('link', d3.forceLink(links).id(d => d.id)
+      .distance(l => isFutureLink(l) ? 100 : (isCross(l) ? 260 : 46 + (Math.random() * 20)))
+      .strength(l => isFutureLink(l) ? 0.25 : (isCross(l) ? 0.02 : 0.5)))
+    .force('charge', d3.forceManyBody().strength(-130))
+    .force('collide', d3.forceCollide().radius(d => (d.type === 'project' ? d.size * 1.25 : d.size) + 5).strength(0.9))
+    .force('x', d3.forceX(d => clusterCenter(d.cluster).x).strength(0.045))
+    .force('y', d3.forceY(d => clusterCenter(d.cluster).y).strength(0.045))
+    .force('center', d3.forceCenter(width / 2, height / 2).strength(0.02))
+    .alphaDecay(0.02);
+
+  // ---- color helper: vary lightness within a cluster based on node size ----
+  function nodeColor(d) {
+    if (d.color) return d.color;
+    const base = d3.hsl(clusterByKey.get(d.cluster).color);
+    const t = Math.max(0, Math.min(1, (22 - d.size) / 14)); // bigger node -> more saturated/darker
+    if (currentTheme === 'light') {
+      base.l = Math.max(0.34, Math.min(0.6, base.l + t * 0.12));
+    } else {
+      base.l = Math.min(0.82, base.l + t * 0.22);
+    }
+    return base.toString();
+  }
+
+  function futureFillColor() {
+    return currentTheme === 'light' ? 'rgba(255,255,255,0.55)' : 'rgba(12,14,18,0.4)';
+  }
+
+  // ---- links ----
+  let linkSel;
+
+  // ---- nodes ----
+  let nodeSel;
+
+  // 动手实践项目 (type: 'project') 用菱形表示，与纯书本/课程学习（圆形）区分；
+  // 顶点半径略放大以补偿菱形视觉面积比圆小的观感差异。
+  function diamondPath(r) {
+    const rr = r * 1.25;
+    return `M0,${-rr} L${rr},0 L0,${rr} L${-rr},0 Z`;
+  }
+
+  const alwaysLabel = d => d.size >= 14 || d.status === 'future';
+
+  // builds/rebuilds all child elements (halo/shape/text/title) of a node's <g> —
+  // called for every node on every syncGraph() pass; cheap enough at this node count.
+  function buildNodeShape(gEl, d) {
+    const g = d3.select(gEl);
+    g.selectAll('*').remove();
+    if (d.degree === 'master') {
+      g.append('circle')
+        .attr('class', 'degree-halo')
+        .attr('r', (d.type === 'project' ? d.size * 1.25 : d.size) + 6);
+    }
+    const shape = d.type === 'project'
+      ? g.append('path').attr('d', diamondPath(d.size))
+      : g.append('circle').attr('r', d.size);
+    shape
+      .attr('class', 'shape'
+        + (d.status === 'ongoing' ? ' ongoing' : '')
+        + (d.status === 'future' ? ' future' : '')
+        + (d.type === 'project' ? ' project' : ''))
+      .style('fill', d.status === 'future' ? futureFillColor() : nodeColor(d))
+      .style('stroke', d.status === 'future' ? nodeColor(d) : null);
+
+    g.append('text')
+      .attr('class', (d.status === 'future' ? 'future-text' : '') + (d.type === 'project' ? ' project-text' : ''))
+      .attr('x', d.size + 5)
+      .attr('y', 4)
+      .style('display', alwaysLabel(d) ? null : 'none')
+      .text(alwaysLabel(d) ? t(d.label) : '');
+
+    g.append('title').text(t(d.label)
+      + (d.type === 'project' ? ui('projectSuffix') : '')
+      + (d.status === 'future' ? ui('futureSuffix') : ''));
+  }
+
+  function applyNodeColors() {
+    nodeSel.each(function(d) {
+      const shape = d3.select(this).select('.shape');
+      shape
+        .style('fill', d.status === 'future' ? futureFillColor() : nodeColor(d))
+        .style('stroke', d.status === 'future' ? nodeColor(d) : null);
+    });
+  }
+
+  // cheap per-node text refresh (label edits) — skips the full syncGraph pass
+  function refreshNodeVisual(d) {
+    if (!nodeSel) return;
+    const sel = nodeSel.filter(n => n.id === d.id);
+    sel.select('text').text(alwaysLabel(d) ? t(d.label) : (hoveredNode === d ? t(d.label) : ''));
+    sel.select('title').text(t(d.label)
+      + (d.type === 'project' ? ui('projectSuffix') : '')
+      + (d.status === 'future' ? ui('futureSuffix') : ''));
+  }
+
+  // cheap per-node color-only refresh, used while dragging the color picker
+  function refreshNodeColor(d) {
+    if (!nodeSel) return;
+    nodeSel.filter(n => n.id === d.id).select('.shape')
+      .style('fill', d.status === 'future' ? futureFillColor() : nodeColor(d))
+      .style('stroke', d.status === 'future' ? nodeColor(d) : null);
+  }
+
+  function renderNodeText() {
+    nodeSel.select('text').text(d => alwaysLabel(d) ? t(d.label) : '');
+    nodeSel.select('title').text(d => t(d.label)
+      + (d.type === 'project' ? ui('projectSuffix') : '')
+      + (d.status === 'future' ? ui('futureSuffix') : ''));
+  }
+
+  let selected = null;
+  let hoveredNode = null;
+  let activeFilter = null;
+  let linkModeActive = false;
+  let pendingLinkSource = null;
+  let selectedLink = null;
+  let linkModeBtn = null;
+
+  function onNodeClick(event, d) {
+    event.stopPropagation();
+    if (EditMode.isUnlocked() && linkModeActive) {
+      if (!pendingLinkSource) {
+        pendingLinkSource = d;
+        updateLinkModeUI();
+        return;
+      }
+      if (pendingLinkSource.id === d.id) {
+        pendingLinkSource = null;
+        updateLinkModeUI();
+        return;
+      }
+      addLink(pendingLinkSource.id, d.id);
+      pendingLinkSource = null;
+      updateLinkModeUI();
+      return;
+    }
+    selectNode(d);
+  }
+
+  function onLinkClick(event, d) {
+    if (!EditMode.isUnlocked()) return;
+    event.stopPropagation();
+    if (selectedLink === d) {
+      removeLink(d);
+      selectedLink = null;
+      return;
+    }
+    selectedLink = d;
+    linkSel.classed('selected-link', l => l === selectedLink);
+    EditMode.showToast('再次点击这条连线以删除，或点击空白处取消');
+  }
+
+  function updateLinkModeUI() {
+    if (linkModeBtn) linkModeBtn.classList.toggle('active', linkModeActive);
+    if (nodeSel) nodeSel.classed('link-pending', d => !!pendingLinkSource && d.id === pendingLinkSource.id);
+    svg.style('cursor', linkModeActive ? 'crosshair' : null);
+  }
+
+  function toggleLinkMode() {
+    linkModeActive = !linkModeActive;
+    pendingLinkSource = null;
+    updateLinkModeUI();
+  }
+
+  function addLink(sourceId, targetId) {
+    const exists = links.some(l => {
+      const s = typeof l.source === 'object' ? l.source.id : l.source;
+      const t2 = typeof l.target === 'object' ? l.target.id : l.target;
+      return (s === sourceId && t2 === targetId) || (s === targetId && t2 === sourceId);
+    });
+    if (exists) { EditMode.showToast('这两个节点之间已经有连线了'); return; }
+    links.push({ source: sourceId, target: targetId });
+    syncGraph({ restartSim: true });
+  }
+
+  function removeLink(l) {
+    const idx = links.indexOf(l);
+    if (idx >= 0) links.splice(idx, 1);
+    syncGraph({ restartSim: true });
+  }
+
+  function removeLinkBetween(idA, idB) {
+    const idx = links.findIndex(l => {
+      const s = typeof l.source === 'object' ? l.source.id : l.source;
+      const t2 = typeof l.target === 'object' ? l.target.id : l.target;
+      return (s === idA && t2 === idB) || (s === idB && t2 === idA);
+    });
+    if (idx >= 0) { links.splice(idx, 1); syncGraph({ restartSim: true }); }
+  }
+
+  function deleteNode(d) {
+    if (!window.confirm('确定删除节点「' + t(d.label) + '」吗？')) return;
+    const idx = NODES.indexOf(d);
+    if (idx >= 0) NODES.splice(idx, 1);
+    nodeById.delete(d.id);
+    for (let i = links.length - 1; i >= 0; i--) {
+      const l = links[i];
+      const s = typeof l.source === 'object' ? l.source.id : l.source;
+      const tg = typeof l.target === 'object' ? l.target.id : l.target;
+      if (s === d.id || tg === d.id) links.splice(i, 1);
+    }
+    if (selected === d) { selected = null; detailEl.classList.remove('open'); }
+    syncGraph({ restartSim: true });
+  }
+
+  function addNode() {
+    const id = 'node-' + Date.now();
+    const node = {
+      id, cluster: CLUSTERS[0].key, size: 14, status: 'completed',
+      label: { zh: '新节点', en: 'New node', de: 'Neuer Knoten' },
+      period: { zh: '', en: '', de: '' },
+      desc: { zh: '', en: '', de: '' },
+      tags: { zh: [], en: [], de: [] },
+    };
+    const c = clusterCenter(node.cluster);
+    node.x = c.x + (Math.random() - 0.5) * 40;
+    node.y = c.y + (Math.random() - 0.5) * 40;
+    NODES.push(node);
+    nodeById.set(id, node);
+    syncGraph({ restartSim: true });
+    selectNode(node);
+  }
+
+  // rebuilds neighborMap from the live `links` array — called by syncGraph on every mutation
+  function rebuildNeighborMap() {
+    neighborMap.clear();
+    NODES.forEach(n => neighborMap.set(n.id, new Set([n.id])));
+    links.forEach(l => {
+      const s = typeof l.source === 'object' ? l.source.id : l.source;
+      const tg = typeof l.target === 'object' ? l.target.id : l.target;
+      if (!neighborMap.has(s) || !neighborMap.has(tg)) return;
+      neighborMap.get(s).add(tg);
+      neighborMap.get(tg).add(s);
+    });
+  }
+
+  // single choke point for every node/link/cluster mutation: rebuilds the D3 join,
+  // the neighbor map, restarts the simulation when geometry-affecting fields changed,
+  // and refreshes every dependent UI piece (legend/stats/detail panel/etc).
+  function syncGraph(opts) {
+    opts = opts || {};
+    const restartSim = opts.restartSim !== false;
+
+    const nodeData = nodeLayer.selectAll('g.node').data(NODES, d => d.id);
+    nodeData.exit().remove();
+    const nodeEnter = nodeData.enter().append('g')
+      .attr('class', 'node')
+      .call(drag(simulation))
+      .on('click', onNodeClick)
+      .on('dblclick', function(event, d) {
+        event.stopPropagation();
+        d.fx = null; d.fy = null;
+        simulation.alpha(0.4).restart();
+      })
+      .on('mouseenter', function(event, d) {
+        if (!alwaysLabel(d)) {
+          d3.select(this).select('text').style('display', null).text(t(d.label));
+        }
+        hoveredNode = d;
+        refreshDim();
+      })
+      .on('mouseleave', function(event, d) {
+        if (!alwaysLabel(d) && !selected) {
+          d3.select(this).select('text').style('display', 'none');
+        }
+        hoveredNode = null;
+        refreshDim();
+      });
+
+    nodeSel = nodeEnter.merge(nodeData);
+    nodeSel.each(function(d) { buildNodeShape(this, d); });
+
+    const linkData = linkLayer.selectAll('line').data(links);
+    linkData.exit().remove();
+    const linkEnter = linkData.enter().append('line').on('click', onLinkClick);
+    linkSel = linkEnter.merge(linkData)
+      .attr('class', d => 'link' + (isFutureLink(d) ? ' future' : (isCross(d) ? ' cross' : '')) + (d === selectedLink ? ' selected-link' : ''));
+
+    const clusterData = clusterLabelLayer.selectAll('text').data(CLUSTERS);
+    clusterData.exit().remove();
+    const clusterEnter = clusterData.enter().append('text')
+      .attr('class', 'cluster-label')
+      .attr('text-anchor', 'middle')
+      .attr('font-size', 17);
+    clusterLabelSel = clusterEnter.merge(clusterData).attr('fill', d => d.color);
+
+    rebuildNeighborMap();
+
+    if (restartSim) {
+      simulation.nodes(NODES);
+      simulation.force('link').links(links);
+      simulation.alpha(1).restart();
+    }
+
+    renderNodeText();
+    renderClusterLabels();
+    renderLegend();
+    renderStats();
+    applyClusterVisibility();
+    updateLinkModeUI();
+    if (selected) renderDetailPanel();
+    refreshDim();
+  }
+
+  svg.on('click', () => {
+    closeDetail();
+    if (pendingLinkSource) { pendingLinkSource = null; updateLinkModeUI(); }
+    if (selectedLink) { selectedLink = null; if (linkSel) linkSel.classed('selected-link', false); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (pendingLinkSource) { pendingLinkSource = null; updateLinkModeUI(); }
+      if (selectedLink) { selectedLink = null; if (linkSel) linkSel.classed('selected-link', false); }
+    }
+  });
+
+  // ---- cluster labels ----
+  let clusterLabelSel;
+
+  function renderClusterLabels() {
+    clusterLabelSel.text(d => t(d.name));
+  }
+
+  // ---- neighbor map for highlighting ----
+  const neighborMap = new Map();
+
+  function highlightSet(keepIds) {
+    nodeSel.classed('dim', n => !keepIds.has(n.id));
+    linkSel.classed('dim', l => {
+      const s = typeof l.source === 'object' ? l.source.id : l.source;
+      const t = typeof l.target === 'object' ? l.target.id : l.target;
+      return !(keepIds.has(s) && keepIds.has(t));
+    });
+  }
+  function clearHighlight() {
+    nodeSel.classed('dim', false);
+    linkSel.classed('dim', false);
+  }
+  function matchesFilter(d, key) {
+    switch (key) {
+      case 'completed': return d.status === 'completed';
+      case 'project': return d.type === 'project';
+      case 'ongoing': return d.status === 'ongoing';
+      case 'future': return d.status === 'future';
+      case 'bachelor': return d.degree !== 'master';
+      case 'master': return d.degree === 'master';
+      default: return true;
+    }
+  }
+  // priority: node selected > node hovered > search query > active legend filter > no dim
+  function refreshDim() {
+    if (selected) { highlightSet(neighborMap.get(selected.id)); return; }
+    if (hoveredNode) { highlightSet(neighborMap.get(hoveredNode.id)); return; }
+    const q = searchInput.value.trim().toLowerCase();
+    if (q) {
+      const matches = new Set(NODES.filter(n =>
+        t(n.label).toLowerCase().includes(q) ||
+        (n.tags ? t(n.tags) : []).some(tag => tag.toLowerCase().includes(q)) ||
+        t(clusterByKey.get(n.cluster).name).toLowerCase().includes(q)
+      ).map(n => n.id));
+      highlightSet(matches);
+      return;
+    }
+    if (activeFilter) {
+      highlightSet(new Set(NODES.filter(n => matchesFilter(n, activeFilter)).map(n => n.id)));
+      return;
+    }
+    clearHighlight();
+  }
+  function updateFilterUI() {
+    document.querySelectorAll('.style-row.filterable').forEach(row => {
+      row.classList.toggle('active', row.dataset.filter === activeFilter);
+    });
+  }
+  function setActiveFilter(key) {
+    activeFilter = (activeFilter === key) ? null : key;
+    selected = null;
+    detailEl.classList.remove('open');
+    updateFilterUI();
+    refreshDim();
+  }
+  document.querySelectorAll('.style-row.filterable').forEach(row => {
+    row.addEventListener('click', () => setActiveFilter(row.dataset.filter));
+  });
+
+  // ---- tick ----
+  let tickCount = 0;
+  simulation.on('tick', () => {
+    linkSel
+      .attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+      .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+    nodeSel.attr('transform', d => `translate(${d.x},${d.y})`);
+
+    tickCount++;
+    if (tickCount % 4 === 0) updateClusterLabels();
+  });
+
+  function updateClusterLabels() {
+    clusterLabelSel.each(function(c) {
+      const members = NODES.filter(n => n.cluster === c.key);
+      if (!members.length) return;
+      const cx = d3.mean(members, m => m.x);
+      const cy = d3.mean(members, m => m.y);
+      const topY = d3.min(members, m => m.y - m.size);
+      d3.select(this).attr('x', cx).attr('y', (topY !== undefined ? topY : cy) - 16);
+    });
+  }
+
+  // ---- drag ----
+  function drag(sim) {
+    function started(event, d) {
+      if (!event.active) sim.alphaTarget(0.25).restart();
+      d.fx = d.x; d.fy = d.y;
+    }
+    function dragged(event, d) { d.fx = event.x; d.fy = event.y; }
+    function ended(event, d) {
+      if (!event.active) sim.alphaTarget(0);
+      // keep fixed position (pinned) until double-click releases it
+    }
+    return d3.drag().on('start', started).on('drag', dragged).on('end', ended);
+  }
+
+  // ---- zoom ----
+  const zoom = d3.zoom().scaleExtent([0.25, 4]).on('zoom', (event) => {
+    root.attr('transform', event.transform);
+  });
+  svg.call(zoom);
+
+  const resetBtn = document.getElementById('reset-btn');
+  resetBtn.addEventListener('click', () => {
+    svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
+    NODES.forEach(n => { n.fx = null; n.fy = null; });
+    simulation.alpha(1).restart();
+    selected = null;
+    activeFilter = null;
+    updateFilterUI();
+    detailEl.classList.remove('open');
+    searchInput.value = '';
+    if (pendingLinkSource) { pendingLinkSource = null; updateLinkModeUI(); }
+    if (selectedLink) { selectedLink = null; if (linkSel) linkSel.classed('selected-link', false); }
+    refreshDim();
+  });
+
+  const themeToggleBtn = document.getElementById('theme-toggle-btn');
+  themeToggleBtn.addEventListener('click', () => {
+    currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('graphTheme', currentTheme);
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    applyNodeColors();
+    renderStaticText();
+  });
+
+  // ---- legend ----
+  const legendList = document.getElementById('legend-list');
+  const hiddenClusters = new Set();
+
+  function renderLegend() {
+    legendList.innerHTML = '';
+    CLUSTERS.forEach(c => {
+      const count = NODES.filter(n => n.cluster === c.key).length;
+      const item = document.createElement('div');
+      item.className = 'legend-item' + (hiddenClusters.has(c.key) ? ' off' : '');
+      item.innerHTML = `<span class="legend-dot" style="background:${c.color}"></span><span class="legend-label">${t(c.name)}</span><span class="legend-count">${count}</span>`;
+      item.addEventListener('click', () => {
+        if (hiddenClusters.has(c.key)) hiddenClusters.delete(c.key); else hiddenClusters.add(c.key);
+        item.classList.toggle('off');
+        applyClusterVisibility();
+      });
+      legendList.appendChild(item);
+    });
+  }
+
+  function applyClusterVisibility() {
+    nodeSel.style('display', d => hiddenClusters.has(d.cluster) ? 'none' : null);
+    linkSel.style('display', l => {
+      const s = typeof l.source === 'object' ? l.source : nodeById.get(l.source);
+      const t = typeof l.target === 'object' ? l.target : nodeById.get(l.target);
+      return (hiddenClusters.has(s.cluster) || hiddenClusters.has(t.cluster)) ? 'none' : null;
+    });
+    clusterLabelSel.style('display', c => hiddenClusters.has(c.key) ? 'none' : null);
+  }
+
+  // ---- cluster management (edit mode) ----
+
+  function rebuildClusterDerivedMaps() {
+    clusterByKey.clear();
+    CLUSTERS.forEach(c => clusterByKey.set(c.key, c));
+    clusterOrder.length = 0;
+    CLUSTERS.forEach(c => clusterOrder.push(c.key));
+  }
+
+  function slugify(str) {
+    return str.toLowerCase().trim().replace(/[^a-z0-9一-龥]+/g, '-').replace(/^-+|-+$/g, '') || 'cluster';
+  }
+
+  function addCluster(name) {
+    if (!name || !name.trim()) return;
+    let key = slugify(name);
+    let n = 2;
+    while (clusterByKey.has(key)) { key = slugify(name) + '-' + n; n++; }
+    const color = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
+    CLUSTERS.push({ key, name: { zh: name, en: name, de: name }, color });
+    rebuildClusterDerivedMaps();
+    syncGraph({ restartSim: true });
+    renderClusterManager();
+  }
+
+  function deleteCluster(c) {
+    const memberCount = NODES.filter(n => n.cluster === c.key).length;
+    if (memberCount > 0) {
+      window.alert('还有 ' + memberCount + ' 个节点属于该领域，请先迁移或删除它们。');
+      return;
+    }
+    const idx = CLUSTERS.indexOf(c);
+    if (idx >= 0) CLUSTERS.splice(idx, 1);
+    rebuildClusterDerivedMaps();
+    syncGraph({ restartSim: true });
+    renderClusterManager();
+  }
+
+  function renderClusterManager() {
+    const list = document.getElementById('cluster-list');
+    list.innerHTML = '';
+    CLUSTERS.forEach((c) => {
+      const row = document.createElement('div');
+      row.className = 'cluster-row';
+
+      const colorInput = document.createElement('input');
+      colorInput.type = 'color';
+      colorInput.value = c.color;
+      colorInput.addEventListener('input', () => {
+        c.color = colorInput.value;
+        applyNodeColors();
+        if (clusterLabelSel) clusterLabelSel.attr('fill', dd => dd.color);
+        renderLegend();
+      });
+
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.value = t(c.name);
+      nameInput.addEventListener('input', () => {
+        c.name[currentLang] = nameInput.value;
+        renderClusterLabels();
+        renderLegend();
+      });
+
+      const count = document.createElement('span');
+      count.className = 'cluster-count';
+      const memberCount = NODES.filter(n => n.cluster === c.key).length;
+      count.textContent = memberCount + ' 个节点';
+
+      const delBtn = document.createElement('button');
+      delBtn.textContent = '删除';
+      delBtn.addEventListener('click', () => deleteCluster(c));
+
+      row.appendChild(colorInput);
+      row.appendChild(nameInput);
+      row.appendChild(count);
+      row.appendChild(delBtn);
+      list.appendChild(row);
+    });
+  }
+
+  const clusterManagerEl = document.getElementById('cluster-manager');
+  document.getElementById('cluster-manager-close').addEventListener('click', () => clusterManagerEl.classList.remove('open'));
+  document.getElementById('cluster-add-btn').addEventListener('click', () => {
+    const input = document.getElementById('cluster-add-name');
+    addCluster(input.value);
+    input.value = '';
+  });
+
+  // ---- stats ----
+  function renderStats() {
+    document.getElementById('stats').textContent = ui('stats')(NODES.length, links.length, CLUSTERS.length);
+  }
+
+  // ---- search ----
+  const searchInput = document.getElementById('search-box');
+  function runSearch() { refreshDim(); }
+  searchInput.addEventListener('input', runSearch);
+
+  // ---- detail panel ----
+  const detailEl = document.getElementById('detail');
+  function selectNode(d) {
+    selected = d;
+    refreshDim();
+    renderDetailPanel();
+    detailEl.classList.add('open');
+  }
+
+  function renderDetailPanel() {
+    if (!selected) return;
+    const d = selected;
+    const c = clusterByKey.get(d.cluster);
+    document.getElementById('detail-cluster').querySelector('.dot').style.background = c.color;
+    document.getElementById('detail-cluster-name').textContent = t(c.name);
+
+    if (EditMode.isUnlocked()) {
+      renderDetailPanelEditable(d, c);
+      return;
+    }
+    document.getElementById('detail-edit-extra').innerHTML = '';
+    document.getElementById('detail-title').textContent = t(d.label);
+
+    const periodEl = document.getElementById('detail-period');
+    periodEl.textContent = t(d.period);
+    periodEl.className = d.status === 'ongoing' ? 'ongoing' : (d.status === 'future' ? 'future' : '');
+
+    const badgeEl = document.getElementById('detail-project-badge');
+    badgeEl.textContent = ui('projectBadge');
+    badgeEl.classList.toggle('show', d.type === 'project');
+
+    document.getElementById('detail-desc').textContent = t(d.desc);
+
+    const tagsEl = document.getElementById('detail-tags');
+    tagsEl.innerHTML = '';
+    const degreeTag = document.createElement('span');
+    degreeTag.className = 'tag ' + (d.degree === 'master' ? 'degree-master' : 'degree-bachelor');
+    degreeTag.textContent = d.degree === 'master' ? ui('tagDegreeMaster') : ui('tagDegreeBachelor');
+    tagsEl.appendChild(degreeTag);
+    (d.tags ? t(d.tags) : []).forEach(tagText => {
+      const span = document.createElement('span');
+      span.className = 'tag';
+      span.textContent = tagText;
+      tagsEl.appendChild(span);
+    });
+
+    const relatedEl = document.getElementById('detail-related');
+    relatedEl.innerHTML = '';
+    const neighborIds = [...neighborMap.get(d.id)].filter(id => id !== d.id);
+    if (!neighborIds.length) {
+      relatedEl.innerHTML = `<div style="color:var(--text-dim);font-size:12px;">${ui('noRelated')}</div>`;
+    }
+    neighborIds.forEach(id => {
+      const n = nodeById.get(id);
+      const nc = clusterByKey.get(n.cluster);
+      const btn = document.createElement('button');
+      btn.className = 'related-btn';
+      const dotStyle = n.type === 'project'
+        ? `background:${nc.color};border-radius:0;transform:rotate(45deg);width:7px;height:7px;`
+        : `background:${nc.color};`;
+      btn.innerHTML = `<span class="dot" style="${dotStyle}"></span>${t(n.label)}${n.type === 'project' ? ' ◆' : ''}`;
+      btn.addEventListener('click', (e) => { e.stopPropagation(); focusNode(n); });
+      relatedEl.appendChild(btn);
+    });
+  }
+
+  // ---- detail panel: edit-mode form ----
+
+  function toHexColor(value) {
+    const c = d3.color(value);
+    return c ? c.formatHex() : '#888888';
+  }
+
+  function buildFieldRow(label, control) {
+    const row = document.createElement('div');
+    row.className = 'edit-field-row';
+    const lbl = document.createElement('label');
+    lbl.textContent = label;
+    row.appendChild(lbl);
+    row.appendChild(control);
+    return row;
+  }
+
+  function buildClusterSelect(d) {
+    const sel = document.createElement('select');
+    sel.className = 'edit-input';
+    CLUSTERS.forEach((c) => {
+      const opt = document.createElement('option');
+      opt.value = c.key;
+      opt.textContent = t(c.name);
+      if (c.key === d.cluster) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => {
+      d.cluster = sel.value;
+      syncGraph({ restartSim: true });
+    });
+    return sel;
+  }
+
+  function buildStatusSelect(d) {
+    const sel = document.createElement('select');
+    sel.className = 'edit-input';
+    [['completed', '已完成'], ['ongoing', '在读/在修'], ['future', '潜在方向']].forEach(([value, label]) => {
+      const opt = document.createElement('option');
+      opt.value = value;
+      opt.textContent = label;
+      if (value === d.status) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => {
+      d.status = sel.value;
+      syncGraph({ restartSim: true });
+    });
+    return sel;
+  }
+
+  function buildProjectCheckbox(d) {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = d.type === 'project';
+    box.addEventListener('change', () => {
+      if (box.checked) d.type = 'project'; else delete d.type;
+      syncGraph({ restartSim: true });
+    });
+    return box;
+  }
+
+  function buildDegreeSelect(d) {
+    const sel = document.createElement('select');
+    sel.className = 'edit-input';
+    [['', '本科'], ['master', '硕士 · TU Berlin']].forEach(([value, label]) => {
+      const opt = document.createElement('option');
+      opt.value = value;
+      opt.textContent = label;
+      if ((d.degree || '') === value) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => {
+      if (sel.value) d.degree = sel.value; else delete d.degree;
+      syncGraph({ restartSim: true });
+    });
+    return sel;
+  }
+
+  function buildSizeInput(d) {
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '6'; input.max = '30';
+    input.className = 'edit-input edit-input-narrow';
+    input.value = d.size;
+    input.addEventListener('change', () => {
+      const v = parseFloat(input.value);
+      if (!isNaN(v) && v > 0) { d.size = v; syncGraph({ restartSim: true }); }
+    });
+    return input;
+  }
+
+  function buildColorControl(d) {
+    const wrap = document.createElement('span');
+    wrap.className = 'edit-color-wrap';
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.value = toHexColor(d.color || nodeColor(d));
+    const reset = document.createElement('span');
+    reset.className = 'edit-color-reset' + (d.color ? '' : ' hidden');
+    reset.textContent = '恢复领域颜色';
+    input.addEventListener('input', () => {
+      d.color = input.value;
+      reset.classList.remove('hidden');
+      refreshNodeColor(d);
+    });
+    reset.addEventListener('click', () => {
+      delete d.color;
+      reset.classList.add('hidden');
+      input.value = toHexColor(nodeColor(d));
+      refreshNodeColor(d);
+    });
+    wrap.appendChild(input);
+    wrap.appendChild(reset);
+    return wrap;
+  }
+
+  function renderTagsEditor(d, focusInput) {
+    const tagsEl = document.getElementById('detail-tags');
+    tagsEl.innerHTML = '';
+    if (!d.tags) d.tags = { zh: [], en: [], de: [] };
+    const langTags = d.tags[currentLang] || (d.tags[currentLang] = []);
+    langTags.forEach((tag, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'tag edit-tag';
+      chip.textContent = tag;
+      const rm = document.createElement('span');
+      rm.className = 'tag-remove';
+      rm.textContent = ' ×';
+      rm.addEventListener('click', () => { langTags.splice(i, 1); renderTagsEditor(d, true); });
+      chip.appendChild(rm);
+      tagsEl.appendChild(chip);
+    });
+    const tagInput = document.createElement('input');
+    tagInput.type = 'text';
+    tagInput.className = 'edit-input edit-tag-input';
+    tagInput.placeholder = '+ 标签，回车添加';
+    tagInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && tagInput.value.trim()) {
+        e.preventDefault();
+        langTags.push(tagInput.value.trim());
+        renderTagsEditor(d, true);
+      }
+    });
+    tagsEl.appendChild(tagInput);
+    if (focusInput) tagInput.focus();
+  }
+
+  function renderDetailPanelEditable(d, c) {
+    const titleEl = document.getElementById('detail-title');
+    titleEl.innerHTML = '';
+    const titleInput = document.createElement('input');
+    titleInput.type = 'text';
+    titleInput.className = 'edit-input edit-input-title';
+    titleInput.value = d.label[currentLang] || '';
+    titleInput.addEventListener('input', () => {
+      d.label[currentLang] = titleInput.value;
+      refreshNodeVisual(d);
+    });
+    titleEl.appendChild(titleInput);
+
+    const periodEl = document.getElementById('detail-period');
+    periodEl.className = d.status === 'ongoing' ? 'ongoing' : (d.status === 'future' ? 'future' : '');
+    periodEl.innerHTML = '';
+    if (!d.period) d.period = { zh: '', en: '', de: '' };
+    const periodInput = document.createElement('input');
+    periodInput.type = 'text';
+    periodInput.className = 'edit-input';
+    periodInput.value = d.period[currentLang] || '';
+    periodInput.addEventListener('input', () => { d.period[currentLang] = periodInput.value; });
+    periodEl.appendChild(periodInput);
+
+    const badgeEl = document.getElementById('detail-project-badge');
+    badgeEl.textContent = ui('projectBadge');
+    badgeEl.classList.toggle('show', d.type === 'project');
+
+    const descEl = document.getElementById('detail-desc');
+    descEl.innerHTML = '';
+    if (!d.desc) d.desc = { zh: '', en: '', de: '' };
+    const descArea = document.createElement('textarea');
+    descArea.className = 'edit-input edit-textarea';
+    descArea.rows = 4;
+    descArea.value = d.desc[currentLang] || '';
+    descArea.addEventListener('input', () => { d.desc[currentLang] = descArea.value; });
+    descEl.appendChild(descArea);
+
+    renderTagsEditor(d, false);
+
+    const extraEl = document.getElementById('detail-edit-extra');
+    extraEl.innerHTML = '';
+    extraEl.appendChild(buildFieldRow('领域', buildClusterSelect(d)));
+    extraEl.appendChild(buildFieldRow('状态', buildStatusSelect(d)));
+    extraEl.appendChild(buildFieldRow('动手实践项目', buildProjectCheckbox(d)));
+    extraEl.appendChild(buildFieldRow('学位阶段', buildDegreeSelect(d)));
+    extraEl.appendChild(buildFieldRow('节点大小', buildSizeInput(d)));
+    extraEl.appendChild(buildFieldRow('颜色', buildColorControl(d)));
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'edit-danger-btn';
+    delBtn.textContent = '删除节点';
+    delBtn.addEventListener('click', () => deleteNode(d));
+    extraEl.appendChild(delBtn);
+
+    const relatedEl = document.getElementById('detail-related');
+    relatedEl.innerHTML = '';
+    const neighborIds = [...neighborMap.get(d.id)].filter(id => id !== d.id);
+    if (!neighborIds.length) {
+      relatedEl.innerHTML = `<div style="color:var(--text-dim);font-size:12px;">${ui('noRelated')}</div>`;
+    }
+    neighborIds.forEach(id => {
+      const n = nodeById.get(id);
+      const nc = clusterByKey.get(n.cluster);
+      const row = document.createElement('div');
+      row.className = 'related-row';
+      const btn = document.createElement('button');
+      btn.className = 'related-btn';
+      const dotStyle = n.type === 'project'
+        ? `background:${nc.color};border-radius:0;transform:rotate(45deg);width:7px;height:7px;`
+        : `background:${nc.color};`;
+      btn.innerHTML = `<span class="dot" style="${dotStyle}"></span>${t(n.label)}${n.type === 'project' ? ' ◆' : ''}`;
+      btn.addEventListener('click', (e) => { e.stopPropagation(); focusNode(n); });
+      row.appendChild(btn);
+      const rmLink = document.createElement('span');
+      rmLink.className = 'related-remove';
+      rmLink.textContent = '×';
+      rmLink.title = '删除这条连线';
+      rmLink.addEventListener('click', (e) => { e.stopPropagation(); removeLinkBetween(d.id, id); });
+      row.appendChild(rmLink);
+      relatedEl.appendChild(row);
+    });
+  }
+
+  function focusNode(d) {
+    selectNode(d);
+    const scale = 1.4;
+    const transform = d3.zoomIdentity
+      .translate(width / 2, height / 2)
+      .scale(scale)
+      .translate(-d.x, -d.y);
+    svg.transition().duration(500).call(zoom.transform, transform);
+  }
+
+  document.getElementById('detail-close').addEventListener('click', (e) => { e.stopPropagation(); closeDetail(); });
+  function closeDetail() {
+    selected = null;
+    detailEl.classList.remove('open');
+    refreshDim();
+  }
+
+  // ---- static UI text rendering ----
+  function renderStaticText() {
+    document.getElementById('page-title').textContent = ui('pageTitle');
+    document.getElementById('html-root').setAttribute('lang', currentLang === 'zh' ? 'zh-CN' : currentLang);
+    document.getElementById('ui-title').textContent = ui('title');
+    document.getElementById('ui-subtitle').textContent = ui('subtitle');
+    searchInput.placeholder = ui('searchPlaceholder');
+    resetBtn.textContent = ui('resetBtn');
+    themeToggleBtn.textContent = currentTheme === 'dark' ? ui('themeToLight') : ui('themeToDark');
+    document.getElementById('ui-legend-title').textContent = ui('legendTitle');
+    document.getElementById('ui-style-solid').textContent = ui('styleSolid');
+    document.getElementById('ui-style-project').textContent = ui('styleProject');
+    document.getElementById('ui-style-ongoing').textContent = ui('styleOngoing');
+    document.getElementById('ui-style-future').textContent = ui('styleFuture');
+    document.getElementById('ui-style-bachelor').textContent = ui('styleBachelor');
+    document.getElementById('ui-style-master').textContent = ui('styleMaster');
+    document.getElementById('hint').textContent = ui('hint');
+    document.getElementById('ui-related-header').textContent = ui('relatedHeader');
+  }
+
+  function renderAll() {
+    renderStaticText();
+    renderNodeText();
+    renderClusterLabels();
+    renderLegend();
+    renderStats();
+    runSearch();
+    renderDetailPanel();
+  }
+
+  // ---- edit mode: save data.js ----
+
+  function toSingleQuotedJs(rawValue) {
+    return "'" + rawValue
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/\n/g, '\\n')
+      .replace(/\r/g, '\\r')
+      .replace(/\t/g, '\\t')
+      + "'";
+  }
+
+  function jsonToJsLiteral(value) {
+    const json = JSON.stringify(value, null, 2);
+    return json
+      .replace(/"([A-Za-z_$][A-Za-z0-9_$]*)":/g, '$1:')
+      .replace(/"((?:\\.|[^"\\])*)"/g, (match, inner) => {
+        const raw = JSON.parse('"' + inner + '"');
+        return toSingleQuotedJs(raw);
+      });
+  }
+
+  function indentBlock(text) {
+    return '  ' + text.replace(/\n/g, '\n  ');
+  }
+
+  function serializeDataJs() {
+    const clusterOutput = CLUSTERS.map((c) => ({ key: c.key, name: c.name, color: c.color }));
+
+    const nodeGroups = CLUSTERS.map((c) => {
+      const members = NODES.filter((n) => n.cluster === c.key).map((n) => {
+        const out = { id: n.id, cluster: n.cluster, size: n.size, status: n.status };
+        if (n.type) out.type = n.type;
+        if (n.degree) out.degree = n.degree;
+        out.label = n.label;
+        out.period = n.period;
+        out.desc = n.desc;
+        out.tags = n.tags;
+        if (n.color) out.color = n.color;
+        return out;
+      });
+      return { cluster: c, members };
+    }).filter((g) => g.members.length);
+
+    const orphanNodes = NODES.filter((n) => !clusterByKey.has(n.cluster));
+
+    const linkPairs = links.map((l) => {
+      const s = typeof l.source === 'object' ? l.source.id : l.source;
+      const tg = typeof l.target === 'object' ? l.target.id : l.target;
+      return [s, tg];
+    });
+
+    const nodesText = nodeGroups.map((g) =>
+      `  // ---------------- ${t(g.cluster.name)} ${g.cluster.key} ----------------\n` +
+      g.members.map((n) => indentBlock(jsonToJsLiteral(n))).join(',\n\n')
+    ).join(',\n\n');
+
+    const orphanText = orphanNodes.length
+      ? ',\n\n  // ---------------- 未分类 ----------------\n' +
+        orphanNodes.map((n) => indentBlock(jsonToJsLiteral(n))).join(',\n\n')
+      : '';
+
+    const clustersText = jsonToJsLiteral(clusterOutput);
+    const linksText = jsonToJsLiteral(linkPairs);
+
+    return `/*
+ * 知识技能图谱数据 / Knowledge Graph Data / Wissensgraph-Daten
+ * 本文件由星图页面的“编辑模式”自动生成保存；若需要找回原始的手写排版/分组注释，请查阅版本历史。
+ *
+ * 每个文本字段为 {zh, en, de} 三语对象，由 index.html 中的 t() 函数按当前语言取值。
+ * CLUSTERS 的顺序即为环形布局中的排列顺序（相邻簇代表内容上更相关）。
+ */
+
+const CLUSTERS = ${clustersText};
+
+// status: 'ongoing' = 在读/在修；'completed' = 已完成；'future' = 潜在方向
+// type: 'project' = 动手实践项目（渲染为菱形）；不设置则为书本/课程学习（渲染为圆形）
+// degree: 'master' = TU Berlin 研究生阶段（含基于该阶段的潜在延伸方向）；不设置则默认为本科阶段
+const NODES = [
+${nodesText}${orphanText}
+];
+
+// links: 由编辑模式保存，原文件中的分组注释未被保留
+const LINKS = ${linksText}.map(([source, target]) => ({ source, target }));
+`;
+  }
+
+  async function setupEditMode() {
+    await EditMode.init({
+      files: [{
+        id: 'data',
+        label: 'data.js',
+        suggestedName: 'data.js',
+        mimeType: 'text/javascript',
+        serialize: serializeDataJs,
+      }],
+    });
+
+    const slot = EditMode.toolbarSlot;
+    const addNodeBtn = document.createElement('button');
+    addNodeBtn.textContent = '+ 节点';
+    addNodeBtn.addEventListener('click', addNode);
+    slot.appendChild(addNodeBtn);
+
+    linkModeBtn = document.createElement('button');
+    linkModeBtn.textContent = '连线模式';
+    linkModeBtn.addEventListener('click', toggleLinkMode);
+    slot.appendChild(linkModeBtn);
+
+    const clusterBtn = document.createElement('button');
+    clusterBtn.textContent = '管理领域';
+    clusterBtn.addEventListener('click', () => {
+      renderClusterManager();
+      clusterManagerEl.classList.add('open');
+    });
+    slot.appendChild(clusterBtn);
+
+    EditMode.onChange((unlocked) => {
+      if (!unlocked) {
+        linkModeActive = false;
+        pendingLinkSource = null;
+        selectedLink = null;
+        if (linkSel) linkSel.classed('selected-link', false);
+        clusterManagerEl.classList.remove('open');
+        updateLinkModeUI();
+      }
+      if (selected) renderDetailPanel();
+    });
+  }
+
+  // ---- language switch ----
+  const langButtons = document.querySelectorAll('.lang-btn');
+  function setLang(lang) {
+    currentLang = lang;
+    langButtons.forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+    renderAll();
+  }
+  langButtons.forEach(btn => btn.addEventListener('click', () => setLang(btn.dataset.lang)));
+
+  // ---- initial render ----
+  syncGraph({ restartSim: false });
+
+  setLang('zh');
+
+  // ---- resize ----
+  window.addEventListener('resize', () => {
+    width = window.innerWidth; height = window.innerHeight;
+    simulation.force('center', d3.forceCenter(width / 2, height / 2).strength(0.02));
+    simulation.alpha(0.3).restart();
+  });
+
+  setupEditMode();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>你的名字 · 个人主页</title>
+<link rel="stylesheet" href="style.css">
+<script src="edit-mode.js"></script>
+</head>
+<body>
+
+  <!-- ============ 顶部导航 ============ -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="logo">你的名字</a>
+      <nav>
+        <a href="#about">关于我</a>
+        <a href="#education">教育经历</a>
+        <a href="#projects">项目经历</a>
+        <a href="my_expeience/index.html" target="_blank">技能星图</a>
+        <a href="#contact">联系方式</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ============ 头像 + 简介 ============ -->
+  <section id="top" class="hero container">
+    <img class="avatar" src="img/avatar.jpg" alt="头像" onerror="this.src='https://placehold.co/160x160?text=Avatar'">
+    <h1>你的名字 <span class="en-name">Your Name</span></h1>
+    <p class="tagline">在这里写一句话自我介绍 —— 你是谁、做什么、擅长什么。</p>
+    <div class="social-links">
+      <a href="mailto:you@example.com">Email</a>
+      <a href="https://github.com/yourname" target="_blank">GitHub</a>
+      <a href="https://your-blog.example.com" target="_blank">博客</a>
+    </div>
+  </section>
+
+  <main class="container">
+
+    <!-- ============ 关于我 ============ -->
+    <section id="about" class="card">
+      <h2>关于我</h2>
+      <p>
+        在这里写一段更完整的自我介绍：你的背景、兴趣方向、目前在做的事情，
+        以及你希望访问者了解的重点信息。可以是求学经历、工作经历，或者你对某个领域的热情。
+      </p>
+    </section>
+
+    <!-- ============ 教育经历 ============ -->
+    <section id="education" class="card">
+      <h2>教育经历</h2>
+      <ul class="timeline">
+        <li>
+          <div class="timeline-date">2020.09 — 2024.06</div>
+          <div class="timeline-content">
+            <h3>学校名称</h3>
+            <p>专业名称 · 学位（如：本科 / 硕士 / 博士）</p>
+          </div>
+        </li>
+        <li>
+          <div class="timeline-date">2017.09 — 2020.06</div>
+          <div class="timeline-content">
+            <h3>学校名称</h3>
+            <p>专业名称 · 学位</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ============ 项目 / 作品经历 ============ -->
+    <section id="projects" class="card">
+      <h2>项目经历</h2>
+      <div class="project-grid">
+        <div class="project">
+          <h3>项目名称一</h3>
+          <p>一句话描述这个项目做了什么、用到的技术栈、你的角色。</p>
+          <a href="#" target="_blank">查看项目 →</a>
+        </div>
+        <div class="project">
+          <h3>项目名称二</h3>
+          <p>一句话描述这个项目做了什么、用到的技术栈、你的角色。</p>
+          <a href="#" target="_blank">查看项目 →</a>
+        </div>
+        <div class="project">
+          <h3>项目名称三</h3>
+          <p>一句话描述这个项目做了什么、用到的技术栈、你的角色。</p>
+          <a href="#" target="_blank">查看项目 →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 联系方式 ============ -->
+    <section id="contact" class="card">
+      <h2>联系方式</h2>
+      <ul class="contact-list">
+        <li>📧 Email：<a href="mailto:you@example.com">you@example.com</a></li>
+        <li>💻 GitHub：<a href="https://github.com/yourname" target="_blank">github.com/yourname</a></li>
+        <li>📝 博客：<a href="https://your-blog.example.com" target="_blank">your-blog.example.com</a></li>
+      </ul>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>© <span id="year"></span> 你的名字 · Built with plain HTML/CSS</p>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const EDITABLE_SELECTORS = [
+      '.hero h1', '.hero .tagline',
+      '#about p',
+      '.timeline-date', '.timeline-content h3', '.timeline-content p',
+      '.project h3', '.project p',
+      '.contact-list li',
+    ];
+
+    const LINK_SELECTORS = [
+      { selector: '.social-links a', label: '链接地址' },
+      { selector: '.project a', label: '项目链接地址' },
+      { selector: '.contact-list a', label: '联系方式链接地址' },
+    ];
+
+    // marks elements HomeEditor itself injects (link/avatar/add/remove buttons).
+    // deliberately a different attribute than edit-mode.js's own `data-edit-ui`
+    // (used on the shared toolbar/unlock-dot) — disableEditing() below must only
+    // clean up HomeEditor's own controls and leave the shared toolbar chrome alone,
+    // while serializeDocument() strips both before writing the saved file.
+    function markEditUi(el) {
+      el.setAttribute('data-home-edit-ui', '');
+      return el;
+    }
+
+    function injectLinkButtons() {
+      LINK_SELECTORS.forEach(({ selector, label }) => {
+        document.querySelectorAll(selector).forEach((a) => {
+          const next = a.nextElementSibling;
+          if (next && next.classList && next.classList.contains('edit-link-btn')) return;
+          const btn = document.createElement('button');
+          btn.className = 'edit-link-btn';
+          btn.type = 'button';
+          btn.textContent = '🔗';
+          btn.title = '编辑' + label;
+          markEditUi(btn);
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const val = window.prompt(label + '：', a.getAttribute('href') || '');
+            if (val != null) a.setAttribute('href', val);
+          });
+          a.insertAdjacentElement('afterend', btn);
+        });
+      });
+    }
+
+    function injectAvatarButton() {
+      const avatar = document.querySelector('.avatar');
+      if (!avatar) return;
+      const btn = document.createElement('button');
+      btn.className = 'edit-avatar-btn';
+      btn.type = 'button';
+      btn.textContent = '更换头像';
+      markEditUi(btn);
+      btn.addEventListener('click', () => {
+        const val = window.prompt('头像图片地址：', avatar.getAttribute('src') || '');
+        if (val != null) avatar.setAttribute('src', val);
+      });
+      avatar.insertAdjacentElement('afterend', btn);
+    }
+
+    function addRemoveButton(el) {
+      const btn = document.createElement('button');
+      btn.className = 'edit-remove-btn';
+      btn.type = 'button';
+      btn.textContent = '×';
+      btn.title = '删除';
+      markEditUi(btn);
+      btn.addEventListener('click', () => el.remove());
+      el.appendChild(btn);
+    }
+
+    function makeTimelineItem() {
+      const li = document.createElement('li');
+      li.innerHTML =
+        '<div class="timeline-date" contenteditable="true">起止时间</div>' +
+        '<div class="timeline-content">' +
+        '<h3 contenteditable="true">学校名称</h3>' +
+        '<p contenteditable="true">专业名称 · 学位</p>' +
+        '</div>';
+      return li;
+    }
+
+    function makeProjectCard() {
+      const div = document.createElement('div');
+      div.className = 'project';
+      div.innerHTML =
+        '<h3 contenteditable="true">新项目</h3>' +
+        '<p contenteditable="true">一句话描述这个项目做了什么。</p>' +
+        '<a href="#" target="_blank">查看项目 →</a>';
+      return div;
+    }
+
+    function injectListControls() {
+      const timeline = document.querySelector('.timeline');
+      if (timeline) {
+        timeline.querySelectorAll('li').forEach((li) => addRemoveButton(li));
+        const addBtn = document.createElement('button');
+        addBtn.className = 'edit-add-btn';
+        addBtn.type = 'button';
+        addBtn.textContent = '+ 添加教育经历';
+        markEditUi(addBtn);
+        addBtn.addEventListener('click', () => {
+          const li = makeTimelineItem();
+          timeline.appendChild(li);
+          addRemoveButton(li);
+        });
+        timeline.insertAdjacentElement('afterend', addBtn);
+      }
+
+      const grid = document.querySelector('.project-grid');
+      if (grid) {
+        grid.querySelectorAll('.project').forEach((card) => addRemoveButton(card));
+        const addBtn = document.createElement('button');
+        addBtn.className = 'edit-add-btn';
+        addBtn.type = 'button';
+        addBtn.textContent = '+ 添加项目卡片';
+        markEditUi(addBtn);
+        addBtn.addEventListener('click', () => {
+          const card = makeProjectCard();
+          grid.appendChild(card);
+          addRemoveButton(card);
+          injectLinkButtons();
+        });
+        grid.insertAdjacentElement('afterend', addBtn);
+      }
+    }
+
+    function enableEditing() {
+      document.body.classList.add('edit-mode');
+      EDITABLE_SELECTORS.forEach((sel) => {
+        document.querySelectorAll(sel).forEach((el) => { el.setAttribute('contenteditable', 'true'); });
+      });
+      injectLinkButtons();
+      injectAvatarButton();
+      injectListControls();
+    }
+
+    function disableEditing() {
+      document.body.classList.remove('edit-mode');
+      document.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+      document.querySelectorAll('[data-home-edit-ui]').forEach((el) => el.remove());
+    }
+
+    function serializeDocument() {
+      const clone = document.documentElement.cloneNode(true);
+      clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+      clone.querySelectorAll('[data-edit-ui]').forEach((el) => el.remove());
+      clone.querySelectorAll('[data-home-edit-ui]').forEach((el) => el.remove());
+      const body = clone.querySelector('body');
+      if (body) body.classList.remove('edit-mode');
+      return '<!DOCTYPE html>\n' + clone.outerHTML;
+    }
+
+    EditMode.init({
+      files: [{
+        id: 'index',
+        label: 'index.html',
+        suggestedName: 'index.html',
+        mimeType: 'text/html',
+        serialize: serializeDocument,
+      }],
+    }).then(() => {
+      EditMode.onChange((unlocked) => {
+        if (unlocked) enableEditing(); else disableEditing();
+      });
+    });
+  })();
+  </script>
+</body>
+</html>
