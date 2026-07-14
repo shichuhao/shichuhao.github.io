@@ -1,282 +1,66 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>石楚豪 · 个人主页</title>
-<link rel="stylesheet" href="style.css">
-<script src="edit-mode.js"></script>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f6fed'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial,sans-serif' font-size='32' font-weight='700' fill='white'%3ES%3C/text%3E%3C/svg%3E">
+  <script src="home.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="edit-mode.js"></script>
+  <script defer src="home-content.js"></script>
+  <script defer src="home.js"></script>
 </head>
-<body class="">
-
-  <!-- ============ 顶部导航 ============ -->
+<body>
   <header class="site-header">
     <div class="container header-inner">
-      <a href="#top" class="logo">石楚豪</a>
-      <nav>
-        <a href="#about">关于我</a>
-        <a href="#education">教育经历</a>
-        <a href="#projects">项目经历</a>
-        <a href="my_expeience/index.html" target="_blank">技能星图</a>
-        <a href="#contact">联系方式</a>
-      </nav>
+      <a href="#top" class="logo" id="site-logo"></a>
+      <div class="header-actions">
+        <nav aria-label="Primary navigation">
+          <a href="#about" id="nav-about"></a>
+          <a href="#education" id="nav-education"></a>
+          <a href="#projects" id="nav-projects"></a>
+          <a href="my_expeience/index.html" target="_blank" rel="noopener" id="nav-skills"></a>
+          <a href="#contact" id="nav-contact"></a>
+        </nav>
+        <div class="preference-controls" aria-label="Website preferences">
+          <div class="segmented-control" id="language-switch" role="group"></div>
+          <div class="segmented-control" id="theme-switch" role="group"></div>
+        </div>
+      </div>
     </div>
   </header>
 
-  <!-- ============ 头像 + 简介 ============ -->
   <section id="top" class="hero container">
-    <img class="avatar" src="https://placehold.co/160x160?text=Shi" alt="头像" onerror="this.src='https://placehold.co/160x160?text=Avatar'">
-    <h1><span class="en-name">石楚豪Chuhao Shi</span></h1>
-    <p class="tagline"><span style="color: rgb(34, 34, 34); text-align: start;">TU Berlin汽修工，爱玩 vibe coding，做点小项目玩。</span></p>
-    <div class="social-links">
-      <a href="mailto:mists01213@gmail.com">Email</a>
-      <a href="github.com/shichuhao" target="_blank">GitHub</a>
-      <a href="shichuhao.github.io" target="_blank">博客</a>
-    </div>
+    <img class="avatar" id="profile-avatar" alt="" onerror="this.src='https://placehold.co/160x160?text=Avatar'">
+    <h1 id="profile-name"></h1>
+    <p class="tagline" id="profile-tagline"></p>
+    <div class="social-links" id="social-links"></div>
   </section>
 
   <main class="container">
-
-    <!-- ============ 关于我 ============ -->
     <section id="about" class="card">
-      <h2>关于我</h2>
-      <p>24岁，是大学生（恼）&nbsp; &nbsp; TU Berlin 汽修工，爱玩 vibe coding，做点小项目玩。</p>
+      <h2 id="about-heading"></h2>
+      <p id="about-content"></p>
     </section>
 
-    <!-- ============ 教育经历 ============ -->
     <section id="education" class="card">
-      <h2>教育经历</h2>
-      <ul class="timeline">
-        <li>
-          <div class="timeline-date">2025.09 —&nbsp;</div>
-          <div class="timeline-content">
-            <h3>TU Berlin</h3>
-            <p>汽车技术 · 硕士</p>
-          </div>
-        </li>
-        <li>
-          <div class="timeline-date">2020.09 — 2024.06</div>
-          <div class="timeline-content">
-            <h3></h3><h3 style="outline: rgb(47, 111, 237) dashed 1px; background-image: initial; background-position: initial; background-size: initial; background-repeat: initial; background-attachment: initial; background-origin: initial; background-clip: initial;">SDUT</h3>
-            <p>新能源汽车 · 本科</p>
-          </div>
-        </li>
-      </ul>
+      <h2 id="education-heading"></h2>
+      <ul class="timeline" id="education-list"></ul>
     </section>
 
-    <!-- ============ 项目 / 作品经历 ============ -->
     <section id="projects" class="card">
-      <h2>项目经历</h2>
-      <div class="project-grid">
-        <div class="project">
-          <h3>项目名称一</h3>
-          <p>一句话描述这个项目做了什么、用到的技术栈、你的角色。</p>
-          <a href="#" target="_blank">查看项目 →</a>
-        </div>
-        <div class="project">
-          <h3>项目名称二</h3>
-          <p>一句话描述这个项目做了什么、用到的技术栈、你的角色。</p>
-          <a href="#" target="_blank">查看项目 →</a>
-        </div>
-        <div class="project">
-          <h3>项目名称三</h3>
-          <p>一句话描述这个项目做了什么、用到的技术栈、你的角色。</p>
-          <a href="#" target="_blank">查看项目 →</a>
-        </div>
-      </div>
+      <h2 id="projects-heading"></h2>
+      <div class="project-grid" id="projects-list"></div>
     </section>
 
-    <!-- ============ 联系方式 ============ -->
     <section id="contact" class="card">
-      <h2>联系方式</h2>
-      <ul class="contact-list">
-        <li>📧 Email：mists01213<a href="mailto:mists01213@gmail.com">@gmail.com</a></li>
-        <li>💻 GitHub：<a href="https://github.com/shichuhao" target="_blank">github.com/s</a>hichuhao</li>
-        <li>📝 博客：&nbsp;<a href="https://shichuhao.github.io/" target="_blank">shichuhao.github.io</a></li>
-      </ul>
+      <h2 id="contact-heading"></h2>
+      <ul class="contact-list" id="contact-list"></ul>
     </section>
-
   </main>
 
   <footer class="site-footer">
-    <p>© <span id="year">2026</span> 你的名字 · Built with plain HTML/CSS</p>
+    <p id="footer-content"></p>
   </footer>
-
-  <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
-  </script>
-
-  <script>
-  (function () {
-    'use strict';
-
-    const EDITABLE_SELECTORS = [
-      '.hero h1', '.hero .tagline',
-      '#about p',
-      '.timeline-date', '.timeline-content h3', '.timeline-content p',
-      '.project h3', '.project p',
-      '.contact-list li',
-    ];
-
-    const LINK_SELECTORS = [
-      { selector: '.social-links a', label: '链接地址' },
-      { selector: '.project a', label: '项目链接地址' },
-      { selector: '.contact-list a', label: '联系方式链接地址' },
-    ];
-
-    // marks elements HomeEditor itself injects (link/avatar/add/remove buttons).
-    // deliberately a different attribute than edit-mode.js's own `data-edit-ui`
-    // (used on the shared toolbar/unlock-dot) — disableEditing() below must only
-    // clean up HomeEditor's own controls and leave the shared toolbar chrome alone,
-    // while serializeDocument() strips both before writing the saved file.
-    function markEditUi(el) {
-      el.setAttribute('data-home-edit-ui', '');
-      return el;
-    }
-
-    function injectLinkButtons() {
-      LINK_SELECTORS.forEach(({ selector, label }) => {
-        document.querySelectorAll(selector).forEach((a) => {
-          const next = a.nextElementSibling;
-          if (next && next.classList && next.classList.contains('edit-link-btn')) return;
-          const btn = document.createElement('button');
-          btn.className = 'edit-link-btn';
-          btn.type = 'button';
-          btn.textContent = '🔗';
-          btn.title = '编辑' + label;
-          markEditUi(btn);
-          btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            const val = window.prompt(label + '：', a.getAttribute('href') || '');
-            if (val != null) a.setAttribute('href', val);
-          });
-          a.insertAdjacentElement('afterend', btn);
-        });
-      });
-    }
-
-    function injectAvatarButton() {
-      const avatar = document.querySelector('.avatar');
-      if (!avatar) return;
-      const btn = document.createElement('button');
-      btn.className = 'edit-avatar-btn';
-      btn.type = 'button';
-      btn.textContent = '更换头像';
-      markEditUi(btn);
-      btn.addEventListener('click', () => {
-        const val = window.prompt('头像图片地址：', avatar.getAttribute('src') || '');
-        if (val != null) avatar.setAttribute('src', val);
-      });
-      avatar.insertAdjacentElement('afterend', btn);
-    }
-
-    function addRemoveButton(el) {
-      const btn = document.createElement('button');
-      btn.className = 'edit-remove-btn';
-      btn.type = 'button';
-      btn.textContent = '×';
-      btn.title = '删除';
-      markEditUi(btn);
-      btn.addEventListener('click', () => el.remove());
-      el.appendChild(btn);
-    }
-
-    function makeTimelineItem() {
-      const li = document.createElement('li');
-      li.innerHTML =
-        '<div class="timeline-date" contenteditable="true">起止时间</div>' +
-        '<div class="timeline-content">' +
-        '<h3 contenteditable="true">学校名称</h3>' +
-        '<p contenteditable="true">专业名称 · 学位</p>' +
-        '</div>';
-      return li;
-    }
-
-    function makeProjectCard() {
-      const div = document.createElement('div');
-      div.className = 'project';
-      div.innerHTML =
-        '<h3 contenteditable="true">新项目</h3>' +
-        '<p contenteditable="true">一句话描述这个项目做了什么。</p>' +
-        '<a href="#" target="_blank">查看项目 →</a>';
-      return div;
-    }
-
-    function injectListControls() {
-      const timeline = document.querySelector('.timeline');
-      if (timeline) {
-        timeline.querySelectorAll('li').forEach((li) => addRemoveButton(li));
-        const addBtn = document.createElement('button');
-        addBtn.className = 'edit-add-btn';
-        addBtn.type = 'button';
-        addBtn.textContent = '+ 添加教育经历';
-        markEditUi(addBtn);
-        addBtn.addEventListener('click', () => {
-          const li = makeTimelineItem();
-          timeline.appendChild(li);
-          addRemoveButton(li);
-        });
-        timeline.insertAdjacentElement('afterend', addBtn);
-      }
-
-      const grid = document.querySelector('.project-grid');
-      if (grid) {
-        grid.querySelectorAll('.project').forEach((card) => addRemoveButton(card));
-        const addBtn = document.createElement('button');
-        addBtn.className = 'edit-add-btn';
-        addBtn.type = 'button';
-        addBtn.textContent = '+ 添加项目卡片';
-        markEditUi(addBtn);
-        addBtn.addEventListener('click', () => {
-          const card = makeProjectCard();
-          grid.appendChild(card);
-          addRemoveButton(card);
-          injectLinkButtons();
-        });
-        grid.insertAdjacentElement('afterend', addBtn);
-      }
-    }
-
-    function enableEditing() {
-      document.body.classList.add('edit-mode');
-      EDITABLE_SELECTORS.forEach((sel) => {
-        document.querySelectorAll(sel).forEach((el) => { el.setAttribute('contenteditable', 'true'); });
-      });
-      injectLinkButtons();
-      injectAvatarButton();
-      injectListControls();
-    }
-
-    function disableEditing() {
-      document.body.classList.remove('edit-mode');
-      document.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
-      document.querySelectorAll('[data-home-edit-ui]').forEach((el) => el.remove());
-    }
-
-    function serializeDocument() {
-      const clone = document.documentElement.cloneNode(true);
-      clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
-      clone.querySelectorAll('[data-edit-ui]').forEach((el) => el.remove());
-      clone.querySelectorAll('[data-home-edit-ui]').forEach((el) => el.remove());
-      const body = clone.querySelector('body');
-      if (body) body.classList.remove('edit-mode');
-      return '<!DOCTYPE html>\n' + clone.outerHTML;
-    }
-
-    EditMode.init({
-      files: [{
-        id: 'index',
-        label: 'index.html',
-        suggestedName: 'index.html',
-        mimeType: 'text/html',
-        serialize: serializeDocument,
-      }],
-    }).then(() => {
-      EditMode.onChange((unlocked) => {
-        if (unlocked) enableEditing(); else disableEditing();
-      });
-    });
-  })();
-  </script>
-
-
-<aoj-jufymcyycupc></aoj-jufymcyycupc><style></style><qbu-tspjpwxrsncm></qbu-tspjpwxrsncm><style></style></body></html>
+</body>
+</html>
